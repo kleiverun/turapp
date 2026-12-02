@@ -6,6 +6,7 @@ React web app for planning outdoor trips and viewing trip history on a map.
 
 - Register and log in (JWT-based auth)
 - Browse saved routes and trips with map view
+- Import trips from GPX files ("Importer GPX" on the trips page)
 - Interactive route planner — click waypoints, see estimated distance and time
 - Pace estimation based on your own trip history
 - National parks shown as green polygons on the map

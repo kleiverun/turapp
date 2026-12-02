@@ -7,13 +7,9 @@ import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { KartverketTileLayer } from '../components/KartverketTileLayer';
 import { totalDistanceMeters } from '../utils/geo';
-import {
-  ACTIVITY_TYPES,
-  estimatedSeconds,
-  formatDistance,
-  formatDuration,
-} from '../utils/pace';
 import { FitBounds } from '../components/FitBounds';
+import { RouteEstimate } from '../components/RouteEstimate';
+import { usePersonalPace } from '../hooks/usePersonalPace';
 
 export function RouteDetailPage() {
   const { routeId } = useParams();
@@ -50,7 +46,7 @@ export function RouteDetailPage() {
   );
   const positions = points.map((p) => [p.latitude, p.longitude] as [number, number]);
   const distance = totalDistanceMeters(latLngs);
-  const walking = ACTIVITY_TYPES[0];
+  const { personal } = usePersonalPace(user?.id);
 
   async function onSaveEdit() {
     if (!user || !route) return;
@@ -86,22 +82,7 @@ export function RouteDetailPage() {
               {route.description ? ` — ${route.description}` : ''}
             </p>
 
-            <div className="stats-grid">
-              <div className="stat">
-                <span className="stat-label">Distanse</span>
-                <span className="stat-value">{formatDistance(distance)}</span>
-              </div>
-              <div className="stat">
-                <span className="stat-label">Est. tid (gange)</span>
-                <span className="stat-value">
-                  {formatDuration(estimatedSeconds(distance, walking, null))}
-                </span>
-              </div>
-              <div className="stat">
-                <span className="stat-label">Punkter</span>
-                <span className="stat-value">{points.length}</span>
-              </div>
-            </div>
+            <RouteEstimate distanceMeters={distance} personal={personal} pointCount={points.length} />
 
             <p className="muted small">
               Åpne mobilappen og velg «Følg rute» for å bruke denne ruten på tur.

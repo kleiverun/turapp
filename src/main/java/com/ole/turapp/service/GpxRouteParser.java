@@ -53,6 +53,41 @@ public class GpxRouteParser {
         return routes;
     }
 
+    /**
+     * Like {@link #parse}, but if the file has no {@code <rte>}, each {@code <trk>}
+     * becomes a route instead (all {@code <trkpt>} of all its segments, in order).
+     * Most planning tools export a planned route as a track without timestamps.
+     *
+     * @throws IllegalArgumentException if the stream is not parseable GPX/XML
+     */
+    public List<ParsedRoute> parseRoutesOrTracks(InputStream gpx) {
+        Document document = parseDocument(gpx);
+
+        List<ParsedRoute> routes = new ArrayList<>();
+        NodeList rteNodes = document.getElementsByTagName("rte");
+        for (int i = 0; i < rteNodes.getLength(); i++) {
+            routes.add(parseRoute((Element) rteNodes.item(i)));
+        }
+        if (!routes.isEmpty()) {
+            return routes;
+        }
+
+        NodeList trkNodes = document.getElementsByTagName("trk");
+        for (int i = 0; i < trkNodes.getLength(); i++) {
+            Element trk = (Element) trkNodes.item(i);
+            List<Coordinate> points = new ArrayList<>();
+            NodeList trkpts = trk.getElementsByTagName("trkpt");
+            for (int j = 0; j < trkpts.getLength(); j++) {
+                Element trkpt = (Element) trkpts.item(j);
+                points.add(new Coordinate(
+                        parseCoord(trkpt.getAttribute("lat"), "lat"),
+                        parseCoord(trkpt.getAttribute("lon"), "lon")));
+            }
+            routes.add(new ParsedRoute(firstChildText(trk, "name"), firstChildText(trk, "desc"), points));
+        }
+        return routes;
+    }
+
     private ParsedRoute parseRoute(Element rte) {
         String name = firstChildText(rte, "name");
         String description = firstChildText(rte, "desc");

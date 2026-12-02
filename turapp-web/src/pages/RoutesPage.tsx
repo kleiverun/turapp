@@ -4,6 +4,7 @@ import type { RouteResponse } from '../api/types';
 import { listRoutes } from '../api/routes';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { GpxImportDialog } from '../components/GpxImportDialog';
 
 export function RoutesPage() {
   const { user } = useAuth();
@@ -31,9 +32,19 @@ export function RoutesPage() {
           <h1>Mine ruter</h1>
           <p className="muted">Planlagte ruter — synlige på mobilen når du følger dem.</p>
         </div>
-        <Link className="btn-primary" to="/planner">
-          + Ny rute
-        </Link>
+        <div className="header-actions">
+          <GpxImportDialog
+            defaultKind="route"
+            onRoutesImported={(imported) =>
+              setRoutes((prev) =>
+                [...imported, ...(prev ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+              )
+            }
+          />
+          <Link className="btn-primary" to="/planner">
+            + Ny rute
+          </Link>
+        </div>
       </div>
 
       {error && <p className="error-text">{error}</p>}

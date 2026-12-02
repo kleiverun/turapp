@@ -9,6 +9,7 @@ import com.ole.turapp.dto.RouteResponse;
 import com.ole.turapp.dto.RouteUpdateRequest;
 import com.ole.turapp.dto.RouteWithPointsResponse;
 import com.ole.turapp.config.JwtAuthFilter;
+import com.ole.turapp.model.RouteSource;
 import com.ole.turapp.service.RouteService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -71,11 +72,35 @@ class RouteControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "route.gpx", "application/gpx+xml", "<gpx></gpx>".getBytes());
         GpxImportResponse response = new GpxImportResponse(1, 3, List.of(sampleRoute(5L)));
-        when(routeService.importGpx(eq(1L), any())).thenReturn(response);
+        when(routeService.importGpx(eq(1L), any(), eq(RouteSource.GPX_IMPORT))).thenReturn(response);
 
         mockMvc.perform(multipart("/api/users/1/routes/import").file(file))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.routeCount").value(1));
+    }
+
+    @Test
+    void importGpx_SourcePlanned_PassesPlannedToService() throws Exception {
+        authenticateAs(1L);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "route.gpx", "application/gpx+xml", "<gpx></gpx>".getBytes());
+        GpxImportResponse response = new GpxImportResponse(1, 3, List.of(sampleRoute(5L)));
+        when(routeService.importGpx(eq(1L), any(), eq(RouteSource.PLANNED))).thenReturn(response);
+
+        mockMvc.perform(multipart("/api/users/1/routes/import").file(file).param("source", "planned"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.routes[0].id").value(5));
+    }
+
+    @Test
+    void importGpx_InvalidSource_ReturnsBadRequest() throws Exception {
+        authenticateAs(1L);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "route.gpx", "application/gpx+xml", "<gpx></gpx>".getBytes());
+
+        mockMvc.perform(multipart("/api/users/1/routes/import").file(file).param("source", "nope"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid source 'nope' (use PLANNED or GPX_IMPORT)"));
     }
 
     @Test

@@ -456,3 +456,61 @@ textarea:focus {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ---------- GPX import dialog ---------- */
+
+.import-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  border: none;
+  border-radius: 14px;
+  padding: 20px 24px 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.import-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.import-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.import-dialog-header h2 {
+  margin: 0;
+}
+
+.import-dialog .chip-row,
+.import-dialog .stats-grid,
+.import-dialog .sidebar-actions {
+  margin-top: 12px;
+}
+
+.import-result + .import-result {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--divider);
+}
+
+.route-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route-estimate .stats-grid {
+  margin-top: 0;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+}

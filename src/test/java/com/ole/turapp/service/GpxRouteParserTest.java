@@ -113,6 +113,40 @@ class GpxRouteParserTest {
     }
 
     @Test
+    void parseRoutesOrTracks_NoRoutes_ReadsEachTrackAcrossSegments() {
+        String xml = """
+                <gpx>
+                  <trk>
+                    <name>Planned hike</name>
+                    <trkseg><trkpt lat="60.0" lon="9.0"/><trkpt lat="60.1" lon="9.1"/></trkseg>
+                    <trkseg><trkpt lat="60.2" lon="9.2"/></trkseg>
+                  </trk>
+                </gpx>
+                """;
+
+        List<ParsedRoute> routes = parser.parseRoutesOrTracks(gpx(xml));
+
+        assertThat(routes).hasSize(1);
+        assertThat(routes.get(0).name()).isEqualTo("Planned hike");
+        assertThat(routes.get(0).points()).containsExactly(
+                new Coordinate(60.0, 9.0), new Coordinate(60.1, 9.1), new Coordinate(60.2, 9.2));
+    }
+
+    @Test
+    void parseRoutesOrTracks_HasRoutes_IgnoresTracks() {
+        String xml = """
+                <gpx>
+                  <rte><name>Route</name><rtept lat="1" lon="2"/></rte>
+                  <trk><name>Track</name><trkseg><trkpt lat="3" lon="4"/></trkseg></trk>
+                </gpx>
+                """;
+
+        List<ParsedRoute> routes = parser.parseRoutesOrTracks(gpx(xml));
+
+        assertThat(routes).extracting(ParsedRoute::name).containsExactly("Route");
+    }
+
+    @Test
     void parse_DocumentWithDoctype_RejectedForXxeHardening() {
         String xml = """
                 <?xml version="1.0"?>

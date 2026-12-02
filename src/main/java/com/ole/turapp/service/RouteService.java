@@ -47,23 +47,35 @@ public class RouteService {
         this.gpxRouteParser = gpxRouteParser;
     }
 
-    /**
-     * Imports every {@code <rte>} from a GPX stream as a route owned by the given user.
-     * Routes without any points are skipped.
-     */
+    /** Imports the {@code <rte>} routes of a GPX file as background trail network routes. */
     @Transactional
     public GpxImportResponse importGpx(Long userId, InputStream gpx) {
+        return importGpx(userId, gpx, RouteSource.GPX_IMPORT);
+    }
+
+    /**
+     * Imports routes from a GPX stream as routes owned by the given user.
+     *
+     * <p>{@link RouteSource#GPX_IMPORT} reads only {@code <rte>} and saves background
+     * trail networks. {@link RouteSource#PLANNED} saves routes the user can follow and
+     * falls back to {@code <trk>} when the file has no {@code <rte>}, since planned
+     * routes are often exported as tracks. Routes without any points are skipped.
+     */
+    @Transactional
+    public GpxImportResponse importGpx(Long userId, InputStream gpx, RouteSource source) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Did not find user with id " + userId));
 
-        List<ParsedRoute> parsedRoutes = parse(gpx);
+        List<ParsedRoute> parsedRoutes = parse(gpx, source);
         if (parsedRoutes.isEmpty()) {
-            throw new IllegalArgumentException("The GPX file contains no routes (<rte>)");
+            throw new IllegalArgumentException(source == RouteSource.PLANNED
+                    ? "The GPX file contains no routes (<rte>) or tracks (<trk>)"
+                    : "The GPX file contains no routes (<rte>)");
         }
 
-        // Signatures of the user's existing GPX routes, so the same file
+        // Signatures of the user's existing routes of this kind, so the same file
         // can be imported multiple times without creating duplicates.
-        Set<String> existing = existingGpxSignatures(userId);
+        Set<String> existing = existingGpxSignatures(userId, source);
 
         List<RouteResponse> imported = new ArrayList<>();
         long totalPoints = 0;
@@ -78,7 +90,7 @@ public class RouteService {
 
             Route route = new Route(routeName(parsed), user);
             route.setDescription(parsed.description());
-            route.setSource(RouteSource.GPX_IMPORT);
+            route.setSource(source);
             Route savedRoute = routeRepository.save(route);
 
             List<RoutePoint> points = new ArrayList<>(parsed.points().size());
@@ -102,15 +114,16 @@ public class RouteService {
         return new GpxImportResponse(imported.size(), totalPoints, imported);
     }
 
-    /** Signatures (name + point count + start/end) for the user's GPX routes. */
-    private Set<String> existingGpxSignatures(Long userId) {
+    /** Signatures (name + point count + start/end) for the user's routes from the given source. */
+    private Set<String> existingGpxSignatures(Long userId, RouteSource source) {
         Map<Long, List<RoutePoint>> pointsByRoute = new LinkedHashMap<>();
         for (RoutePoint p : routePointRepository.findByRouteUserIdOrderByRouteIdAscPointOrderAsc(userId)) {
             pointsByRoute.computeIfAbsent(p.getRoute().getId(), id -> new ArrayList<>()).add(p);
         }
         Set<String> signatures = new HashSet<>();
         for (Route route : routeRepository.findByUserId(userId)) {
-            if (route.getSource() != RouteSource.GPX_IMPORT) continue;
+            RouteSource routeSource = route.getSource() != null ? route.getSource() : RouteSource.PLANNED;
+            if (routeSource != source) continue;
             List<RoutePoint> pts = pointsByRoute.getOrDefault(route.getId(), List.of());
             if (pts.isEmpty()) continue;
             RoutePoint first = pts.get(0);
@@ -231,9 +244,11 @@ public class RouteService {
         return new RoutePointListResponse(routeId, points);
     }
 
-    private List<ParsedRoute> parse(InputStream gpx) {
+    private List<ParsedRoute> parse(InputStream gpx, RouteSource source) {
         try (InputStream in = gpx) {
-            return gpxRouteParser.parse(in);
+            return source == RouteSource.PLANNED
+                    ? gpxRouteParser.parseRoutesOrTracks(in)
+                    : gpxRouteParser.parse(in);
         } catch (IOException e) {
             throw new IllegalArgumentException("Could not read the GPX file: " + e.getMessage(), e);
         }

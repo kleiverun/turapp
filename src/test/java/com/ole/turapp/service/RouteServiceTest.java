@@ -9,6 +9,7 @@ import com.ole.turapp.dto.RouteWithPointsResponse;
 import com.ole.turapp.exception.NotFoundException;
 import com.ole.turapp.model.Role;
 import com.ole.turapp.model.Route;
+import com.ole.turapp.model.RouteSource;
 import com.ole.turapp.model.RoutePoint;
 import com.ole.turapp.model.User;
 import com.ole.turapp.repository.RoutePointRepository;
@@ -259,6 +260,40 @@ class RouteServiceTest {
         assertThat(response.pointCount()).isEqualTo(2);
         assertThat(response.routes().get(0).name()).isEqualTo("Imported trail");
         assertThat(response.routes().get(0).source()).isEqualTo("GPX_IMPORT");
+    }
+
+    @Test
+    void importGpx_Planned_UsesTrackFallbackAndSavesPlannedRoute() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existingUser(1L)));
+        when(routeRepository.findByUserId(1L)).thenReturn(List.of());
+        when(routePointRepository.findByRouteUserIdOrderByRouteIdAscPointOrderAsc(1L)).thenReturn(List.of());
+
+        ParsedRoute parsed = new ParsedRoute("Planned hike", null,
+                List.of(new Coordinate(59.9, 10.7), new Coordinate(59.91, 10.71)));
+        when(gpxRouteParser.parseRoutesOrTracks(any())).thenReturn(List.of(parsed));
+        when(routeRepository.save(any(Route.class))).thenAnswer(invocation -> {
+            Route r = invocation.getArgument(0);
+            ReflectionTestUtils.setField(r, "id", 8L);
+            return r;
+        });
+        when(routePointRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        GpxImportResponse response = routeService.importGpx(
+                1L, new ByteArrayInputStream("<gpx/>".getBytes()), RouteSource.PLANNED);
+
+        assertThat(response.routes().get(0).source()).isEqualTo("PLANNED");
+        verify(gpxRouteParser, never()).parse(any());
+    }
+
+    @Test
+    void importGpx_PlannedNothingInFile_MentionsTracks() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existingUser(1L)));
+        when(gpxRouteParser.parseRoutesOrTracks(any())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> routeService.importGpx(
+                1L, new ByteArrayInputStream("<gpx/>".getBytes()), RouteSource.PLANNED))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The GPX file contains no routes (<rte>) or tracks (<trk>)");
     }
 
     @Test

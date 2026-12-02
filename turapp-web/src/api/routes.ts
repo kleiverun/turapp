@@ -58,3 +58,23 @@ export async function getTerrainRoute(
   const res = await api.post<TerrainSegment>('/route/terrain', { fromLat, fromLon, toLat, toLon });
   return res.data;
 }
+
+export interface GpxRouteImportResponse {
+  routeCount: number;
+  pointCount: number;
+  routes: RouteResponse[];
+}
+
+/**
+ * Laster opp en GPX-fil som planlagt rute. Leser <rte>, eller <trk> hvis filen ikke har ruter.
+ */
+export async function importGpxRoute(userId: number, file: File): Promise<GpxRouteImportResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('source', 'PLANNED');
+  // Content-Type: undefined lar nettleseren sette multipart-grensen selv.
+  const res = await api.post<GpxRouteImportResponse>(`/users/${userId}/routes/import`, form, {
+    headers: { 'Content-Type': undefined },
+  });
+  return res.data;
+}

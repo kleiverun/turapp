@@ -7,6 +7,7 @@ import com.ole.turapp.dto.RoutePointListResponse;
 import com.ole.turapp.dto.RouteResponse;
 import com.ole.turapp.dto.RouteUpdateRequest;
 import com.ole.turapp.dto.RouteWithPointsResponse;
+import com.ole.turapp.model.RouteSource;
 import com.ole.turapp.service.RouteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,12 +38,23 @@ public class RouteController {
     @PostMapping(value = "/users/{userId}/routes/import", consumes = "multipart/form-data")
     public ResponseEntity<GpxImportResponse> importGpx(
             @PathVariable Long userId,
-            @RequestParam("file") MultipartFile file) throws IOException {
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "source", defaultValue = "GPX_IMPORT") String source) throws IOException {
         AuthUtils.requireOwner(userId);
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("No file was uploaded (the 'file' field is empty)");
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(routeService.importGpx(userId, file.getInputStream()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(routeService.importGpx(userId, file.getInputStream(), parseSource(source)));
+    }
+
+    /** PLANNED = a route to follow (shown in the route list); GPX_IMPORT = background trail network. */
+    private RouteSource parseSource(String source) {
+        try {
+            return RouteSource.valueOf(source.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid source '" + source + "' (use PLANNED or GPX_IMPORT)");
+        }
     }
 
     @PostMapping("/users/{userId}/routes")

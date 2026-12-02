@@ -27,8 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,7 +103,7 @@ class TripControllerTest {
     @Test
     void getTrip_Owner_ReturnsTrip() throws Exception {
         authenticateAs(1L);
-        when(tripService.getTrip(10L)).thenReturn(sampleTripResponse(10L));
+        when(tripService.getTrip(1L, 10L)).thenReturn(sampleTripResponse(10L));
 
         mockMvc.perform(get("/api/users/1/trips/10"))
                 .andExpect(status().isOk())
@@ -114,7 +113,7 @@ class TripControllerTest {
     @Test
     void getTrip_NotFound_ReturnsNotFound() throws Exception {
         authenticateAs(1L);
-        when(tripService.getTrip(999L)).thenThrow(new NotFoundException("Did not find a trip"));
+        when(tripService.getTrip(1L, 999L)).thenThrow(new NotFoundException("Did not find a trip"));
 
         mockMvc.perform(get("/api/users/1/trips/999"))
                 .andExpect(status().isNotFound())
@@ -125,7 +124,7 @@ class TripControllerTest {
     void updateTrip_Owner_ReturnsUpdatedTrip() throws Exception {
         authenticateAs(1L);
         TripUpdateRequest request = new TripUpdateRequest("New name", "New notes");
-        when(tripService.updateTrip(eq(10L), any())).thenReturn(sampleTripResponse(10L));
+        when(tripService.updateTrip(eq(1L), eq(10L), any())).thenReturn(sampleTripResponse(10L));
 
         mockMvc.perform(patch("/api/users/1/trips/10")
                         .contentType("application/json")
@@ -154,7 +153,7 @@ class TripControllerTest {
     void endTrip_Owner_ReturnsEndedTrip() throws Exception {
         authenticateAs(1L);
         TripEndRequest request = new TripEndRequest(5000.0, 3600L);
-        when(tripService.endTrip(eq(10L), any())).thenReturn(sampleTripResponse(10L));
+        when(tripService.endTrip(eq(1L), eq(10L), any())).thenReturn(sampleTripResponse(10L));
 
         mockMvc.perform(post("/api/users/1/trips/10/end")
                         .contentType("application/json")

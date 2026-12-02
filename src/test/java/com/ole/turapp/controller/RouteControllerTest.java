@@ -171,9 +171,10 @@ class RouteControllerTest {
     }
 
     @Test
-    void getRoutePoints_ReturnsPoints_NoOwnershipRequired() throws Exception {
+    void getRoutePoints_ReturnsPointsForCurrentUser() throws Exception {
+        authenticateAs(1L);
         RoutePointListResponse response = new RoutePointListResponse(5L, List.of(new RoutePointData(0, 59.9, 10.7)));
-        when(routeService.getPointsForRoute(5L)).thenReturn(response);
+        when(routeService.getPointsForRoute(1L, 5L)).thenReturn(response);
 
         mockMvc.perform(get("/api/routes/5/points"))
                 .andExpect(status().isOk())

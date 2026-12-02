@@ -192,11 +192,11 @@ class RouteServiceTest {
 
     @Test
     void getPointsForRoute_Success() {
-        when(routeRepository.existsById(5L)).thenReturn(true);
+        when(routeRepository.findById(5L)).thenReturn(Optional.of(existingRoute(5L, existingUser(1L))));
         when(routePointRepository.findByRouteIdOrderByPointOrderAsc(5L))
                 .thenReturn(List.of(new RoutePoint(0, 59.9, 10.7)));
 
-        RoutePointListResponse response = routeService.getPointsForRoute(5L);
+        RoutePointListResponse response = routeService.getPointsForRoute(1L, 5L);
 
         assertThat(response.routeId()).isEqualTo(5L);
         assertThat(response.points()).hasSize(1);
@@ -204,10 +204,20 @@ class RouteServiceTest {
 
     @Test
     void getPointsForRoute_DoesNotExist_ThrowsNotFound() {
-        when(routeRepository.existsById(5L)).thenReturn(false);
+        when(routeRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> routeService.getPointsForRoute(5L))
+        assertThatThrownBy(() -> routeService.getPointsForRoute(1L, 5L))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void getPointsForRoute_OtherUsersRoute_ThrowsNotFound() {
+        when(routeRepository.findById(5L)).thenReturn(Optional.of(existingRoute(5L, existingUser(2L))));
+
+        assertThatThrownBy(() -> routeService.getPointsForRoute(1L, 5L))
+                .isInstanceOf(NotFoundException.class);
+
+        verify(routePointRepository, never()).findByRouteIdOrderByPointOrderAsc(any());
     }
 
     @Test

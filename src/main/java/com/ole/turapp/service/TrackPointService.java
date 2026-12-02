@@ -23,8 +23,8 @@ public class TrackPointService {
         this.tripRepository = tripRepository;
     }
 
-    public TrackPointListResponse addPoints(TrackPointCreateRequest request) {
-        Trip trip = tripRepository.findById(request.tripId())
+    public TrackPointListResponse addPoints(Long userId, TrackPointCreateRequest request) {
+        Trip trip = tripRepository.findByIdAndUserId(request.tripId(), userId)
                 .orElseThrow(() -> new NotFoundException("Did not find trip with id " + request.tripId()));
 
         if (request.points() == null || request.points().isEmpty()) {
@@ -44,7 +44,10 @@ public class TrackPointService {
         return new TrackPointListResponse(trip.getId(), responseData);
     }
 
-    public TrackPointListResponse getPointsForTrip(Long tripId) {
+    public TrackPointListResponse getPointsForTrip(Long userId, Long tripId) {
+        tripRepository.findByIdAndUserId(tripId, userId)
+                .orElseThrow(() -> new NotFoundException("Did not find trip with id " + tripId));
+
         List<TrackPoint> points = trackPointRepository.findByTripIdOrderByTimestampAsc(tripId);
 
         List<TrackPointData> responseData = points.stream()

@@ -1,5 +1,6 @@
 package com.ole.turapp.controller;
 
+import com.ole.turapp.config.AuthUtils;
 import com.ole.turapp.dto.LoginRequest;
 import com.ole.turapp.dto.LoginResponse;
 import com.ole.turapp.dto.UserRegistrationRequest;
@@ -36,6 +37,7 @@ public class UserController {
 
     @GetMapping("/{userId}")
     public UserResponse getUser(@PathVariable Long userId) {
+        AuthUtils.requireOwner(userId);
         return userService.getUser(userId);
     }
 }

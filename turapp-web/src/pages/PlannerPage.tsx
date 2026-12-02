@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Polygon, Polyline, CircleMarker, Tooltip, useMapEvents } from 'react-leaflet';
 import { useNavigate } from 'react-router-dom';
 import type { LatLng } from '../api/types';
-import { createRoute, getTerrainRoute } from '../api/routes';
+import { createRoute, getTerrainRoute, type TerrainSegment } from '../api/routes';
 import { listTrips } from '../api/trips';
 import { listNationalParks, type NationalPark } from '../api/nationalParks';
 import { listNatureReserves, type NatureReserve } from '../api/natureReserves';
@@ -53,6 +53,8 @@ export function PlannerPage() {
   const [terrainDescent, setTerrainDescent] = useState(0);
   const [terrainLoading, setTerrainLoading] = useState(false);
   const [terrainError, setTerrainError] = useState<string | null>(null);
+  // Segments keyed by their endpoints, so adding a waypoint only routes the new leg.
+  const segmentCache = useRef(new Map<string, TerrainSegment>());
 
   useEffect(() => {
     if (!user) return;
@@ -85,12 +87,19 @@ export function PlannerPage() {
 
     async function fetchSegments() {
       try {
-        const segments = await Promise.all(
-          waypoints.slice(0, -1).map((wp, i) =>
-            getTerrainRoute(wp.latitude, wp.longitude, waypoints[i + 1].latitude, waypoints[i + 1].longitude),
-          ),
-        );
-        if (cancelled) return;
+        // Sequential on purpose: the elevation API is rate-limited to ~1 request/second.
+        const segments: TerrainSegment[] = [];
+        for (let i = 0; i < waypoints.length - 1; i++) {
+          const a = waypoints[i], b = waypoints[i + 1];
+          const key = `${a.latitude},${a.longitude}->${b.latitude},${b.longitude}`;
+          let segment = segmentCache.current.get(key);
+          if (!segment) {
+            segment = await getTerrainRoute(a.latitude, a.longitude, b.latitude, b.longitude);
+            segmentCache.current.set(key, segment);
+          }
+          if (cancelled) return;
+          segments.push(segment);
+        }
         const fullPath: LatLng[] = [];
         let dist = 0, asc = 0, desc = 0;
         for (let i = 0; i < segments.length; i++) {

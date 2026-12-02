@@ -46,7 +46,7 @@ public class TripController {
     @GetMapping("/{tripId}")
     public TripResponse getTrip(@PathVariable Long userId, @PathVariable Long tripId) {
         AuthUtils.requireOwner(userId);
-        return tripService.getTrip(tripId);
+        return tripService.getTrip(userId, tripId);
     }
 
     @PatchMapping("/{tripId}")
@@ -55,13 +55,13 @@ public class TripController {
             @PathVariable Long tripId,
             @RequestBody TripUpdateRequest request) {
         AuthUtils.requireOwner(userId);
-        return tripService.updateTrip(tripId, request);
+        return tripService.updateTrip(userId, tripId, request);
     }
 
     @DeleteMapping("/{tripId}")
     public ResponseEntity<Void> deleteTrip(@PathVariable Long userId, @PathVariable Long tripId) {
         AuthUtils.requireOwner(userId);
-        tripService.deleteTrip(tripId);
+        tripService.deleteTrip(userId, tripId);
         return ResponseEntity.noContent().build();
     }
 
@@ -71,6 +71,6 @@ public class TripController {
             @PathVariable Long tripId,
             @RequestBody TripEndRequest request) {
         AuthUtils.requireOwner(userId);
-        return tripService.endTrip(tripId, request);
+        return tripService.endTrip(userId, tripId, request);
     }
 }

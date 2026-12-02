@@ -8,18 +8,23 @@ import com.ole.turapp.dto.UserResponse;
 import com.ole.turapp.exception.NotFoundException;
 import com.ole.turapp.config.JwtAuthFilter;
 import com.ole.turapp.service.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,6 +45,16 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    private void authenticateAs(Long userId) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(userId, null, List.of()));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void register_ReturnsCreatedWithToken() throws Exception {
@@ -95,6 +110,7 @@ class UserControllerTest {
 
     @Test
     void getUser_ReturnsUser() throws Exception {
+        authenticateAs(1L);
         UserResponse response = new UserResponse(1L, "hiker@example.com", "Hiker", "USER", Instant.now());
         when(userService.getUser(1L)).thenReturn(response);
 
@@ -105,10 +121,21 @@ class UserControllerTest {
 
     @Test
     void getUser_NotFound_ReturnsNotFound() throws Exception {
+        authenticateAs(999L);
         when(userService.getUser(999L)).thenThrow(new NotFoundException("Did not find user"));
 
         mockMvc.perform(get("/api/users/999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Did not find user"));
+    }
+
+    @Test
+    void getUser_OtherUser_ReturnsForbidden() throws Exception {
+        authenticateAs(2L);
+
+        mockMvc.perform(get("/api/users/1"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(userService);
     }
 }

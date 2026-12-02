@@ -85,6 +85,6 @@ public class RouteController {
 
     @GetMapping("/routes/{routeId}/points")
     public RoutePointListResponse getRoutePoints(@PathVariable Long routeId) {
-        return routeService.getPointsForRoute(routeId);
+        return routeService.getPointsForRoute(AuthUtils.currentUserId(), routeId);
     }
 }

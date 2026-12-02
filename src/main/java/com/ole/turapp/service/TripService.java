@@ -83,18 +83,23 @@ public class TripService {
         return tripRepository.existsByUserIdAndGarminActivityId(userId, garminActivityId);
     }
 
+    /** True if the user has a trip with exactly this start time (used to catch re-imports). */
+    public boolean hasTripStartingAt(Long userId, Instant startedAt) {
+        return tripRepository.existsByUserIdAndStartedAt(userId, startedAt);
+    }
+
     public List<TripResponse> getTripsForUser(Long userId) {
         return tripRepository.findByUserId(userId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-    public TripResponse getTrip(Long tripId) {
-        return toResponse(findTrip(tripId));
+    public TripResponse getTrip(Long userId, Long tripId) {
+        return toResponse(findOwnedTrip(userId, tripId));
     }
 
-    public TripResponse updateTrip(Long tripId, TripUpdateRequest request) {
-        Trip trip = findTrip(tripId);
+    public TripResponse updateTrip(Long userId, Long tripId, TripUpdateRequest request) {
+        Trip trip = findOwnedTrip(userId, tripId);
         if (request.name() != null && !request.name().isBlank()) {
             trip.setName(request.name());
         }
@@ -104,8 +109,8 @@ public class TripService {
         return toResponse(tripRepository.save(trip));
     }
 
-    public TripResponse endTrip(Long tripId, TripEndRequest request) {
-        Trip trip = findTrip(tripId);
+    public TripResponse endTrip(Long userId, Long tripId, TripEndRequest request) {
+        Trip trip = findOwnedTrip(userId, tripId);
         if (trip.getEndedAt() != null) {
             throw new IllegalArgumentException("Trip has already ended");
         }
@@ -126,14 +131,15 @@ public class TripService {
     }
 
     @Transactional
-    public void deleteTrip(Long tripId) {
-        Trip trip = findTrip(tripId);
+    public void deleteTrip(Long userId, Long tripId) {
+        Trip trip = findOwnedTrip(userId, tripId);
         trackPointRepository.deleteByTripId(tripId);
         tripRepository.delete(trip);
     }
 
-    private Trip findTrip(Long tripId) {
-        return tripRepository.findById(tripId)
+    /** Someone else's trip looks the same as a missing one, so ids can't be probed. */
+    private Trip findOwnedTrip(Long userId, Long tripId) {
+        return tripRepository.findByIdAndUserId(tripId, userId)
                 .orElseThrow(() -> new NotFoundException("Did not find a trip"));
     }
 

@@ -21,6 +21,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(ElevationUnavailableException.class)
+    public ResponseEntity<ApiError> handleElevationUnavailable(ElevationUnavailableException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
     @ExceptionHandler(GarminUnavailableException.class)
     public ResponseEntity<ApiError> handleGarminUnavailable(GarminUnavailableException ex) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
@@ -28,6 +33,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(GarminActivityAlreadyImportedException.class)
     public ResponseEntity<ApiError> handleGarminActivityAlreadyImported(GarminActivityAlreadyImportedException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(TripAlreadyImportedException.class)
+    public ResponseEntity<ApiError> handleTripAlreadyImported(TripAlreadyImportedException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage());
     }
 

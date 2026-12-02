@@ -223,10 +223,8 @@ public class RouteService {
                 .toList();
     }
 
-    public RoutePointListResponse getPointsForRoute(Long routeId) {
-        if (!routeRepository.existsById(routeId)) {
-            throw new NotFoundException("Did not find route with id " + routeId);
-        }
+    public RoutePointListResponse getPointsForRoute(Long userId, Long routeId) {
+        requireOwnedRoute(userId, routeId);
         List<RoutePointData> points = routePointRepository.findByRouteIdOrderByPointOrderAsc(routeId).stream()
                 .map(p -> new RoutePointData(p.getPointOrder(), p.getLatitude(), p.getLongitude()))
                 .toList();

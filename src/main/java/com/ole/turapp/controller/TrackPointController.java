@@ -1,5 +1,6 @@
 package com.ole.turapp.controller;
 
+import com.ole.turapp.config.AuthUtils;
 import com.ole.turapp.dto.TrackPointCreateRequest;
 import com.ole.turapp.dto.TrackPointListResponse;
 import com.ole.turapp.service.TrackPointService;
@@ -25,12 +26,12 @@ public class TrackPointController {
     @PostMapping("/trackpoints")
     public ResponseEntity<TrackPointListResponse> addPoints(
             @RequestBody TrackPointCreateRequest request) {
-        TrackPointListResponse response = trackPointService.addPoints(request);
+        TrackPointListResponse response = trackPointService.addPoints(AuthUtils.currentUserId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/trips/{tripId}/trackpoints")
     public TrackPointListResponse getPoints(@PathVariable Long tripId) {
-        return trackPointService.getPointsForTrip(tripId);
+        return trackPointService.getPointsForTrip(AuthUtils.currentUserId(), tripId);
     }
 }

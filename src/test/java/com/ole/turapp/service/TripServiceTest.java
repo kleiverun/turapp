@@ -40,6 +40,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TripServiceTest {
 
+    private static final Long OWNER_ID = 1L;
+
     @Mock
     private UserRepository userRepository;
 
@@ -166,10 +168,10 @@ class TripServiceTest {
         existingTrip.setName("TestTrip");
         existingTrip.setUser(existingUser);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
 
         // Act
-        TripResponse response = tripService.getTrip(tripId);
+        TripResponse response = tripService.getTrip(OWNER_ID, tripId);
 
         // Assert
         assertThat(response).isNotNull();
@@ -180,10 +182,10 @@ class TripServiceTest {
     void testGetTrip_DoesNotExist_ThrowsException() {
         // Arrange
         Long tripId = 900L;
-        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.getTrip(tripId))
+        assertThatThrownBy(() -> tripService.getTrip(OWNER_ID, tripId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Did not find a trip");
     }
@@ -213,11 +215,11 @@ class TripServiceTest {
 
         TripUpdateRequest request = new TripUpdateRequest("NewName", "NewNotes");
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
         when(tripRepository.save(any(Trip.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        TripResponse response = tripService.updateTrip(tripId, request);
+        TripResponse response = tripService.updateTrip(OWNER_ID, tripId, request);
 
         // Assert
         assertThat(response.name()).isEqualTo("NewName");
@@ -235,11 +237,11 @@ class TripServiceTest {
 
         TripUpdateRequest request = new TripUpdateRequest("  ", null);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
         when(tripRepository.save(any(Trip.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        TripResponse response = tripService.updateTrip(tripId, request);
+        TripResponse response = tripService.updateTrip(OWNER_ID, tripId, request);
 
         // Assert
         assertThat(response.name()).isEqualTo("OldName");
@@ -251,10 +253,10 @@ class TripServiceTest {
         // Arrange
         Long tripId = 900L;
         TripUpdateRequest request = new TripUpdateRequest("NewName", "NewNotes");
-        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.updateTrip(tripId, request))
+        assertThatThrownBy(() -> tripService.updateTrip(OWNER_ID, tripId, request))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Did not find a trip");
     }
@@ -269,11 +271,11 @@ class TripServiceTest {
 
         TripEndRequest request = new TripEndRequest(5000.0, 3600L);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
         when(tripRepository.save(any(Trip.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        TripResponse response = tripService.endTrip(tripId, request);
+        TripResponse response = tripService.endTrip(OWNER_ID, tripId, request);
 
         // Assert
         assertThat(response.distanceMeters()).isEqualTo(5000.0);
@@ -292,11 +294,11 @@ class TripServiceTest {
 
         TripEndRequest request = new TripEndRequest(null, null);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
         when(tripRepository.save(any(Trip.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        TripResponse response = tripService.endTrip(tripId, request);
+        TripResponse response = tripService.endTrip(OWNER_ID, tripId, request);
 
         // Assert
         assertThat(response.distanceMeters()).isEqualTo(1234.0);
@@ -314,10 +316,10 @@ class TripServiceTest {
 
         TripEndRequest request = new TripEndRequest(5000.0, 3600L);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.endTrip(tripId, request))
+        assertThatThrownBy(() -> tripService.endTrip(OWNER_ID, tripId, request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Trip has already ended");
     }
@@ -331,10 +333,10 @@ class TripServiceTest {
 
         TripEndRequest request = new TripEndRequest(-1.0, 3600L);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.endTrip(tripId, request))
+        assertThatThrownBy(() -> tripService.endTrip(OWNER_ID, tripId, request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("distanceMeters cannot be negative");
     }
@@ -348,10 +350,10 @@ class TripServiceTest {
 
         TripEndRequest request = new TripEndRequest(5000.0, -1L);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.endTrip(tripId, request))
+        assertThatThrownBy(() -> tripService.endTrip(OWNER_ID, tripId, request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("durationSeconds cannot be negative");
     }
@@ -361,10 +363,10 @@ class TripServiceTest {
         // Arrange
         Long tripId = 900L;
         TripEndRequest request = new TripEndRequest(5000.0, 3600L);
-        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.endTrip(tripId, request))
+        assertThatThrownBy(() -> tripService.endTrip(OWNER_ID, tripId, request))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Did not find a trip");
     }
@@ -376,10 +378,10 @@ class TripServiceTest {
         Trip existingTrip = new Trip();
         existingTrip.setId(tripId);
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.of(existingTrip));
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.of(existingTrip));
 
         // Act
-        tripService.deleteTrip(tripId);
+        tripService.deleteTrip(OWNER_ID, tripId);
 
         // Assert
         InOrder inOrder = inOrder(trackPointRepository, tripRepository);
@@ -391,10 +393,10 @@ class TripServiceTest {
     void testDeleteTrip_DoesNotExist_ThrowsException() {
         // Arrange
         Long tripId = 900L;
-        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+        when(tripRepository.findByIdAndUserId(tripId, OWNER_ID)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThatThrownBy(() -> tripService.deleteTrip(tripId))
+        assertThatThrownBy(() -> tripService.deleteTrip(OWNER_ID, tripId))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Did not find a trip");
 

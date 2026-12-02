@@ -17,3 +17,19 @@ export async function getTrackPoints(tripId: number): Promise<TrackPoint[]> {
   );
   return res.data.points;
 }
+
+export interface GpxTripImportResponse {
+  pointCount: number;
+  trip: TripResponse;
+}
+
+/** Laster opp en GPX-fil med et registrert spor (<trk>) og lagrer det som en tur. */
+export async function importGpxTrip(userId: number, file: File): Promise<GpxTripImportResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  // Content-Type: undefined lar nettleseren sette multipart-grensen selv.
+  const res = await api.post<GpxTripImportResponse>(`/users/${userId}/trips/import`, form, {
+    headers: { 'Content-Type': undefined },
+  });
+  return res.data;
+}

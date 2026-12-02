@@ -140,7 +140,8 @@ public class FitActivityParser {
         return Math.max(0, Duration.between(from, to).getSeconds());
     }
 
-    private double pathLength(List<ParsedPoint> points) {
+    /** Great-circle length of the path through the points, in meters. */
+    static double pathLength(List<ParsedPoint> points) {
         double total = 0;
         for (int i = 1; i < points.size(); i++) {
             ParsedPoint a = points.get(i - 1);
@@ -150,7 +151,7 @@ public class FitActivityParser {
         return total;
     }
 
-    private double haversine(double lat1, double lon1, double lat2, double lon2) {
+    private static double haversine(double lat1, double lon1, double lat2, double lon2) {
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)

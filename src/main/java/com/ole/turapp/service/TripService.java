@@ -83,6 +83,11 @@ public class TripService {
         return tripRepository.existsByUserIdAndGarminActivityId(userId, garminActivityId);
     }
 
+    /** True if the user has a trip with exactly this start time (used to catch re-imports). */
+    public boolean hasTripStartingAt(Long userId, Instant startedAt) {
+        return tripRepository.existsByUserIdAndStartedAt(userId, startedAt);
+    }
+
     public List<TripResponse> getTripsForUser(Long userId) {
         return tripRepository.findByUserId(userId).stream()
                 .map(this::toResponse)

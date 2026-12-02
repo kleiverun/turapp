@@ -98,7 +98,8 @@ public class GpxRouteParser {
         return null;
     }
 
-    private Document parseDocument(InputStream gpx) {
+    /** Parses GPX/XML with XXE protection; shared with {@link GpxTrackParser}. */
+    static Document parseDocument(InputStream gpx) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             // Harden against XXE: no DTDs, no external entities.

@@ -441,3 +441,18 @@ textarea:focus {
     display: none;
   }
 }
+
+.success-text {
+  color: var(--green-dark);
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
